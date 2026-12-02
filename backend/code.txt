@@ -1,0 +1,460 @@
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+app.use(cors());
+app.use(express.json());
+
+let student = [
+  { id: 1, name: "Diksha", course: "React" },
+  { id: 2, name: "Eshu", course: "javaa" },
+];
+
+app.get("/students", (req, res) => {
+  res.status(200).json(student);
+});
+
+
+
+// app.get("/students", (req, res) => {
+//   const page = Math.max(1, parseInt(req.query.page) || 1);
+//   const limit = Math.max(1, parseInt(req.query.limit) || 5);
+
+//   const totalStudents = student.length;
+//   const totalPages = Math.ceil(totalStudents / limit);
+
+//   const startIndex = (page - 1) * limit;
+//   const paginatedStudents = student.slice(
+//     startIndex,
+//     startIndex + limit
+//   );
+
+//   res.json({
+//     students: paginatedStudents,
+//     totalStudents,
+//     totalPages,
+//     currentPage: page,
+//   });
+// });
+
+app.post("/students", (req, res) => {
+  const { name, course } = req.body;
+
+  if (!name?.trim() || !course?.trim()) {
+    return res.status(400).json({
+      message: "Name and course are required"
+    });
+  }
+
+  const newStudent = {
+    id: Date.now(),
+    name: name.trim(),
+    course: course.trim(),
+  };
+
+  student.push(newStudent);
+  res.status(201).json(newStudent);
+
+});
+
+app.put("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const { name, course} = req.body;
+
+  const index = student.findIndex((s) => s.id === id);
+
+  if (index === -1) {
+    return res.status(404).json ({
+      message: "Student not found",
+    });
+  }
+
+  if (!name?.trim() || !course?.trim()) {
+    return res.status(400).json({
+      message: "Name and course are required",
+    })
+  }
+
+  student[index] = {
+    ...student [index],
+    name: name.trim(),
+    course: course.trim(),
+  };
+
+  res.status(200).json({
+    message: "Student updated successfully",
+    student: student[index],
+  });
+
+
+});
+
+// app.put("/students/:id", (req, res) => {
+//   const id = Number(req.params.id);
+//   const foundStudent = student.find((s) => s.id === id);
+
+//   if (!foundStudent) {
+//     return res.status(404).json({ message: "Student not found" });
+//   }
+
+//   const { name, course } = req.body;
+
+//   if (!name?.trim() || !course?.trim()) {
+//     return res.status(400).json({
+//       message: "Name and course are required",
+//     });
+//   }
+
+//   foundStudent.name = name.trim();
+//   foundStudent.course = course.trim();
+
+//   res.json(foundStudent);
+
+// });
+
+app.delete("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const exists = student.some((s) => s.id === id);
+
+  if (!exists) {
+    return res.status(404).json({ message: "Student not found" });
+  }
+
+  student = student.filter((s) => s.id !== id);
+
+  res.json({ message: "Student deleted successfully" });
+});
+
+
+
+app.listen(PORT, () => {
+  console.log(`Backend running on http://localhost:${PORT}`);
+});
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+// Temporary student data
+let students = [
+  { id: 1, name: "Rahul", course: "React" },
+  { id: 2, name: "Priya", course: "Java" },
+];
+
+// GET: All students fetch karo
+app.get("/students", (req, res) => {
+  res.json(students);
+});
+
+// POST: New student add karo
+app.post("/students", (req, res) => {
+  const { name, course } = req.body;
+
+  if (!name?.trim() || !course?.trim()) {
+    return res.status(400).json({
+      message: "Name and course are required",
+    });
+  }
+
+  const newStudent = {
+    id: Date.now(),
+    name: name.trim(),
+    course: course.trim(),
+  };
+
+  students.push(newStudent);
+  res.status(201).json(newStudent);
+});
+
+// PUT: Student update karo
+app.put("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const student = students.find((s) => s.id === id);
+
+  if (!student) {
+    return res.status(404).json({ message: "Student not found" });
+  }
+
+  const { name, course } = req.body;
+
+  if (!name?.trim() || !course?.trim()) {
+    return res.status(400).json({
+      message: "Name and course are required",
+    });
+  }
+
+  student.name = name.trim();
+  student.course = course.trim();
+
+  res.json(student);
+});
+
+// DELETE: Student remove karo
+app.delete("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const exists = students.some((s) => s.id === id);
+
+  if (!exists) {
+    return res.status(404).json({ message: "Student not found" });
+  }
+
+  students = students.filter((s) => s.id !== id);
+  res.json({ message: "Student deleted successfully" });
+});
+
+app.listen(5000, () => {
+  console.log("Backend running on http://localhost:5000");
+});
+
+
+app.delete("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const exists = students.some((s) => s.id === id);
+
+  if (!exists) {
+    return res.status(404).json({
+      message: "Student not found",
+    });
+  }
+
+  students = students.filter((s) => s.id !== id);
+
+  res.json({
+    message: "Student deleted successfully",
+  });
+});
+
+
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+
+// Your existing middleware and routes stay here
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Backend running on port ${PORT}`);
+});
+
+app.get("/students", (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 5));
+
+  const totalStudents = student.length;
+  const totalPages = Math.ceil(totalStudents / limit);
+  const startIndex = (page - 1) * limit;
+
+  const paginatedStudents = student.slice(
+    startIndex,
+    startIndex + limit
+  );
+
+  res.json({
+    students: paginatedStudents,
+    totalStudents,
+    totalPages,
+    currentPage: page,
+    limit
+  });
+});
+
+
+#################################################################################################
+#########################################################################
+
+```js
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Temporary data
+let students = [
+  { id: 1, name: "Diksha", course: "React" },
+  { id: 2, name: "Eshu", course: "Java" },
+];
+
+// GET: Get all students
+app.get("/students", (req, res) => {
+  res.status(200).json(students);
+});
+
+// POST: Add a student
+app.post("/students", (req, res) => {
+  const { name, course } = req.body;
+
+  if (!name?.trim() || !course?.trim()) {
+    return res.status(400).json({
+      message: "Name and course are required",
+    });
+  }
+
+  const newStudent = {
+    id: Date.now(),
+    name: name.trim(),
+    course: course.trim(),
+  };
+
+  students.push(newStudent);
+
+  res.status(201).json({
+    message: "Student added successfully",
+    student: newStudent,
+  });
+});
+
+// PUT: Update a student
+app.put("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const { name, course } = req.body;
+
+  const index = students.findIndex((s) => s.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({
+      message: "Student not found",
+    });
+  }
+
+  if (!name?.trim() || !course?.trim()) {
+    return res.status(400).json({
+      message: "Name and course are required",
+    });
+  }
+
+  students[index] = {
+    ...students[index],
+    name: name.trim(),
+    course: course.trim(),
+  };
+
+  res.status(200).json({
+    message: "Student updated successfully",
+    student: students[index],
+  });
+});
+
+// DELETE: Remove a student
+app.delete("/students/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const exists = students.some((s) => s.id === id);
+
+  if (!exists) {
+    return res.status(404).json({
+      message: "Student not found",
+    });
+  }
+
+  students = students.filter((s) => s.id !== id);
+
+  res.status(200).json({
+    message: "Student deleted successfully",
+  });
+});
+
+// Handle unknown routes
+app.use((req, res) => {
+  res.status(404).json({
+    message: "API route not found",
+  });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(`Backend running at http://localhost:${PORT}`);
+});
+```
+##############################################################
+################################################################
+
+
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const mongoose = require("mongoose");
+const cookieParser = require("cookie-parser");
+
+const authRoutes = require("./routes/authRoutes");
+const studentRoutes = require("./routes/studentRoutes");
+
+const logger = require("./middleware/logger");
+const errorHandler = require("./middleware/errorHandler");
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// CORS
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5176",
+      "http://localhost:5182",
+    ],
+    credentials: true,
+  })
+);
+
+// Middleware
+app.use(express.json());
+app.use(cookieParser());
+app.use(logger);
+
+// Routes: only once
+app.use("/auth", authRoutes);
+app.use("/students", studentRoutes);
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({
+    message: "Route not found",
+  });
+});
+
+// Error handler
+app.use(errorHandler);
+
+// Start server
+async function startServer() {
+  try {
+    await mongoose.connect(
+      process.env.MONGO_URI ||
+        "mongodb://127.0.0.1:27017/studentDB"
+    );
+
+    console.log("MongoDB connected successfully");
+
+    app.listen(PORT, () => {
+      console.log(`Backend running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error(
+      "MongoDB connection failed:",
+      error.message
+    );
+  }
+}
+
+startServer();
