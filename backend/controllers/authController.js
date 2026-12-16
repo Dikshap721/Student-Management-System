@@ -65,7 +65,7 @@ const register = async (req, res, next) => {
     res.cookie("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       maxAge: 15 * 60 * 1000,
       path: "/",
     });
@@ -150,7 +150,7 @@ const login = async (req, res, next) => {
     res.cookie("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       maxAge: 15 * 60 * 1000,
       path: "/",
     });
@@ -234,7 +234,7 @@ const login = async (req, res, next) => {
 //     res.cookie("token", token, {
 //       httpOnly: true,
 //       secure: process.env.NODE_ENV === "production",
-//       sameSite: "lax",
+//       sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 //       maxAge: 15 * 60 * 1000,
 //       path: "/",
 //     });
@@ -267,7 +267,7 @@ const logout = (req, res) => {
   res.clearCookie("token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     path: "/",
   });
 

@@ -2,13 +2,12 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import "./App.css";
 
-const API =
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000/students";
-const AUTH_API = "http://localhost:5000/auth";
+const BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-
-const USERS_API = "http://localhost:5000/users";
+const API = `${BASE_URL}/students`;
+const AUTH_API = `${BASE_URL}/auth`;
+const USERS_API = `${BASE_URL}/users`;
 
 
 function App() {
