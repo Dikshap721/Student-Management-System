@@ -1,59 +1,138 @@
-# Student Management System
+﻿# Student Management System
 
-A full-stack Student Management System built with React, Vite, Node.js, Express, and MongoDB.
+A full-stack web application designed to manage students, academic records, profiles, and documents through role-based access.
 
-## Features
+## Technology Stack
 
-- User registration and login with JWT stored in an HTTP-only cookie
-- Role-based access: Admin, Teacher, and Student
-- Admin and Teacher: add, view, edit, and delete student records
-- Search students by name and filter by course
-- Client-side pagination (5 records per page)
-- Admin: view registered users and manage user roles
-- Student users have dashboard-only access
+- **Frontend:** React, Vite, JavaScript, CSS
+- **Backend:** Node.js, Express.js
+- **Database:** MongoDB
+- **Authentication:** JWT, HTTP-only cookies
 
-## Project structure
+## Key Features
 
-- `frontend/` — React application
-- `backend/` — Express API, MongoDB models, controllers, routes, and middleware
+### 1. Authentication and Role-Based Access
+- Secure user login.
+- JWT-based authentication.
+- Three user roles: Admin, Teacher, and Student.
+- Role-based access to application features.
 
-## Requirements
+### 2. Admin and Teacher Dashboard
+- Add, view, update, and delete student academic records.
+- Search and filter student records.
+- Manage registered users and roles.
+- View student-submitted profiles.
+- Review uploaded documents.
+- Approve or reject documents and provide remarks.
 
-- Node.js (recommended: Node.js 20.19+ or 22.12+)
-- MongoDB running locally, or a MongoDB connection string
+### 3. Student Dashboard
+- View and update personal profile information.
+- Upload required documents.
+- Track document verification status.
+- View verification remarks.
+- View academic records linked to their account.
+- Students cannot modify official academic records.
 
-## Setup
+## Student Profile and Document Workflow
 
-### 1. Backend
+1. Student logs in and completes their personal profile.
+2. Student uploads the required documents.
+3. Uploaded documents are submitted for verification.
+4. Admin or Teacher reviews the submitted documents.
+5. Admin or Teacher approves or rejects documents and can provide remarks.
+6. Student can view the updated verification status.
 
-Open PowerShell in the `backend` folder:
+## Project Structure
 
-```powershell
+```text
+Student-Management-System/
+├── backend/
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   ├── middleware/
+│   ├── dev.js
+│   └── package.json
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   └── package.json
+│
+├── .gitignore
+└── README.md
+```
+
+## Installation and Setup
+
+### Prerequisites
+
+- Node.js and npm
+- MongoDB running locally
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Dikshap721/Student-Management-System.git
+cd Student-Management-System
+```
+
+### 2. Backend Setup
+
+```bash
+cd backend
 npm install
+```
+
+Create your local environment file:
+
+```bash
 Copy-Item .env.example .env
-notepad .env
+```
+
+Configure the values in `backend/.env`:
+
+```env
+PORT=5000
+NODE_ENV=development
+MONGO_URI=mongodb://127.0.0.1:27017/studentDB
+JWT_SECRET=your_own_long_random_secret
+```
+
+Generate a strong, unique JWT secret before running the application.
+
+Start the backend:
+
+```bash
 npm start
 ```
 
-Set `MONGO_URI` to your MongoDB connection string and replace `JWT_SECRET` with a long random secret. Keep `.env` private; never upload it to GitHub or share it publicly.
+Backend URL: `http://localhost:5000`
 
-Backend runs on `http://localhost:5000`.
+### 3. Frontend Setup
 
-### 2. Frontend
+Open another terminal:
 
-Open a second PowerShell window in the `frontend` folder:
-
-```powershell
+```bash
+cd frontend
 npm install
-Copy-Item .env.example .env
 npm run dev
 ```
 
-Frontend API URL defaults to `http://localhost:5000`. Vite normally starts at `http://localhost:5173`.
+Open the local URL displayed by Vite in your browser.
 
-## Important notes
+## Security Notes
 
-- The backend allows the local Vite origins `5173`, `5174`, `5176`, and `5182`.
-- Admin user management is mounted at `/users` and is restricted to authenticated admins.
-- Existing MongoDB data is not included in this project ZIP. The application connects to the database configured in `backend/.env`.
-- Do not share real `.env` files, passwords, JWT secrets, or database credentials.
+- Never upload `.env` files or real credentials to GitHub.
+- Keep JWT secrets private.
+- Use `.env.example` as a configuration template.
+- Students can update their own profile but cannot edit official academic records.
+- Official academic records are managed by Admin or Teacher.
+
+## Author
+
+Developed as a full-stack Student Management System project.
+
+## Repository
+
+[View Source Code on GitHub](https://github.com/Dikshap721/Student-Management-System)
