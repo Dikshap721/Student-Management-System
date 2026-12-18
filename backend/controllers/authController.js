@@ -114,6 +114,9 @@ const login = async (req, res, next) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
+    console.log("LOGIN EMAIL RECEIVED:", JSON.stringify(normalizedEmail));
+    console.log("LOGIN DATABASE:", User.db.name);
+
     // STEP 1: Find user in MongoDB
     const user = await User.findOne({
       email: normalizedEmail,
@@ -262,6 +265,36 @@ const login = async (req, res, next) => {
 
 // };
 
+// Allow a logged-in user to update only their own display name.
+const updateProfile = async (req, res, next) => {
+  try {
+    const { name } = req.body || {};
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
+      return res.status(400).json({ message: "Name must be between 1 and 80 characters." });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      { name: name.trim() },
+      { new: true, runValidators: true }
+    ).select("_id name email role");
+
+    if (!updatedUser) return res.status(404).json({ message: "User account not found." });
+
+    return res.status(200).json({
+      message: "Profile updated successfully.",
+      user: {
+        id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Logout
 const logout = (req, res) => {
   res.clearCookie("token", {
@@ -279,5 +312,6 @@ const logout = (req, res) => {
 module.exports = {
   register,
   login,
+  updateProfile,
   logout,
 };

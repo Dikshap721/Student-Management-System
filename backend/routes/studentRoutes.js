@@ -17,7 +17,7 @@ const validateStudent = require("../middleware/validateStudent");
 router.use(protect);
 
 // Admin and Teacher can view/add students
-router.get("/", authorize("admin", "teacher"), getStudents);
+router.get("/", authorize("admin", "teacher", "student"), getStudents);
 
 router.post(
   "/",

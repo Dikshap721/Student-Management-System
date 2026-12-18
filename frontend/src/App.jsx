@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import "./App.css";
+import StudentWorkspace from "./StudentWorkspace";
 
 const BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -57,6 +58,13 @@ function App() {
 
   // Admin User Management
   const [users, setUsers] = useState([]);
+  const [studentAccounts, setStudentAccounts] = useState([]);
+  const [selectedStudentAccount, setSelectedStudentAccount] = useState("");
+  const [editStudentAccount, setEditStudentAccount] = useState("");
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [profileEditing, setProfileEditing] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
   const [usersLoading, setUsersLoading] = useState(false);
   const [userError, setUserError] = useState("");
 
@@ -72,10 +80,7 @@ function App() {
 
   const fetchStudents = async () => {
     //if (!user) return;
-    if (
-      !user ||
-      !["admin", "teacher"].includes(user.role)
-    ) {
+    if (!user || !["admin", "teacher", "student"].includes(user.role)) {
       setStudent([]);
       return;
     }
@@ -128,6 +133,18 @@ function App() {
 
   axios.defaults.withCredentials = true;
 
+
+  // Fetch student login accounts so Admin/Teacher can link records safely.
+  const fetchStudentAccounts = async () => {
+    if (!user || !["admin", "teacher"].includes(user.role)) return;
+    try {
+      const response = await axios.get(`${USERS_API}/students`, { withCredentials: true });
+      setStudentAccounts(Array.isArray(response.data) ? response.data : []);
+    } catch (err) {
+      console.error("Fetch student accounts error:", err.response?.data || err.message);
+      setError(err.response?.data?.message || "Could not load student accounts.");
+    }
+  };
 
   // Fetch all users (Admin only)
   const fetchUsers = async () => {
@@ -213,6 +230,7 @@ function App() {
         {
           name: name.trim(),
           course: course.trim(),
+          studentUserId: selectedStudentAccount || null,
         },
         {
           withCredentials: true,
@@ -223,6 +241,7 @@ function App() {
 
       setName("");
       setCourse("");
+      setSelectedStudentAccount("");
       setCurrentPage(1);
 
 
@@ -256,6 +275,14 @@ function App() {
       fetchUsers();
     } else {
       setUsers([]);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (["admin", "teacher"].includes(user?.role)) {
+      fetchStudentAccounts();
+    } else {
+      setStudentAccounts([]);
     }
   }, [user]);
 
@@ -493,6 +520,7 @@ function App() {
     setEditId(selectedStudent._id || selectedStudent.id);
     setEditName(selectedStudent.name);
     setEditCourse(selectedStudent.course);
+    setEditStudentAccount(selectedStudent.studentUserId || "");
     setError("");
     setShowModal(true);
   }
@@ -518,6 +546,7 @@ function App() {
         {
           name: editName.trim(),
           course: editCourse.trim(),
+          studentUserId: editStudentAccount || null,
         },
         {
           withCredentials: true,
@@ -532,6 +561,7 @@ function App() {
       setEditId(null);
       setEditName("")
       setEditCourse("");
+      setEditStudentAccount("");
 
     } catch (err) {
       console.error("Update error:", err.response?.data || err.message);
@@ -586,6 +616,31 @@ function App() {
   };
 
 
+
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    if (!profileName.trim()) {
+      setError("Please enter your name.");
+      return;
+    }
+    try {
+      setProfileSaving(true);
+      const response = await axios.patch(`${AUTH_API}/profile`, { name: profileName.trim() }, { withCredentials: true });
+      setUser(response.data.user);
+      setProfileEditing(false);
+      setSuccessMessage("Profile name updated successfully.");
+      setError("");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not update profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const printSelectedRecord = () => {
+    if (!selectedRecord) return;
+    window.print();
+  };
 
   const filterStudents = student;
 
@@ -738,6 +793,13 @@ function App() {
             Dashboard
           </a>
 
+          {user?.role === "student" && (
+            <>
+              <a href="#my-profile" onClick={() => setActiveSection("#my-profile")} className={activeSection === "#my-profile" ? "active" : ""}>My Profile</a>
+              <a href="#student-records" onClick={() => setActiveSection("#student-records")} className={activeSection === "#student-records" ? "active" : ""}>My Records</a>
+            </>
+          )}
+
           {user?.role !== "student" && (
             <>
               <a
@@ -782,12 +844,14 @@ function App() {
               <p className="subtitle">STUDENT DATABASE</p>
               <h1>Student Management</h1>
               <p className="description">
-                Add, view, edit and delete student records.
+                {user?.role === "student"
+                  ? "View and track your own student records."
+                  : "Add, view, edit and delete student records."}
               </p>
             </div>
 
             <div className="total-card">
-              <span>Total Students</span>
+              <span>{user?.role === "student" ? "My Records" : "Total Students"}</span>
               <strong>{student.length}</strong>
             </div>
 
@@ -801,6 +865,45 @@ function App() {
             </div>
 
           </header>
+
+          {user?.role === "student" && (
+            <section className="student-dashboard-grid">
+              <article className="student-info-card" id="my-profile">
+                <div className="student-card-icon">👤</div>
+                <div>
+                  <p className="student-card-eyebrow">MY PROFILE</p>
+                  <h2>{user.name}</h2>
+                  <p>{user.email || "Email not available"}</p>
+                  <span className="course-badge">Student Account</span>
+                  {!profileEditing ? (
+                    <button type="button" className="view-record-btn" onClick={() => { setProfileName(user.name || ""); setProfileEditing(true); }}>Edit Profile Name</button>
+                  ) : (
+                    <form className="student-profile-edit" onSubmit={saveProfile}>
+                      <input aria-label="Profile name" value={profileName} onChange={(e) => setProfileName(e.target.value)} maxLength={80} required />
+                      <button type="submit" className="view-record-btn" disabled={profileSaving}>{profileSaving ? "Saving..." : "Save Name"}</button>
+                      <button type="button" className="clear-filter-btn" onClick={() => setProfileEditing(false)}>Cancel</button>
+                    </form>
+                  )}
+                </div>
+              </article>
+              <article className="student-info-card">
+                <div className="student-card-icon">🎓</div>
+                <div>
+                  <p className="student-card-eyebrow">ACADEMIC OVERVIEW</p>
+                  <h2>{student.length} Linked Record{student.length === 1 ? "" : "s"}</h2>
+                  <p>{[...new Set(student.map((item) => item.course).filter(Boolean))].join(", ") || "No course linked yet"}</p>
+                </div>
+              </article>
+              <article className="student-info-card">
+                <div className="student-card-icon">🔎</div>
+                <div>
+                  <p className="student-card-eyebrow">RECORD TOOLS</p>
+                  <h2>Search & Filter</h2>
+                  <p>Find your linked records by name or course below.</p>
+                </div>
+              </article>
+            </section>
+          )}
 
           {user?.role !== "student" && (
             <section className="form-card" id="add-student">
@@ -832,12 +935,22 @@ function App() {
                 </div>
 
 
+                <div className="input-group">
+                  <label htmlFor="studentAccountLink">Link to Student Login (optional)</label>
+                  <select id="studentAccountLink" value={selectedStudentAccount} onChange={(e) => setSelectedStudentAccount(e.target.value)}>
+                    <option value="">Not linked</option>
+                    {studentAccounts.map((account) => <option key={account._id} value={account._id}>{account.name} ({account.email})</option>)}
+                  </select>
+                </div>
+
                 <button className="student-add-btn" type="submit" disabled={loading}>
                   {loading ? "Please wait..." : "+ Add Student"}
                 </button>
               </form>
             </section>
           )}
+
+          <StudentWorkspace user={user} onStudentAccountCreated={fetchStudentAccounts} />
 
           {error && (
             <div className="error-message" role="alert">
@@ -850,13 +963,17 @@ function App() {
             </div>
           )}
 
-          {user?.role !== "student" && (
+          {successMessage && user?.role === "student" && (
+            <p className="success-message" role="status">{successMessage}</p>
+          )}
 
-            <section className="table-card" id="student-records">
+          <section className="table-card" id="student-records">
               <div className="table-heading">
                 <div>
-                  <h2>Student Record</h2>
-                  <p>Manage your student details here.</p>
+                  <h2>{user?.role === "student" ? "My Student Records" : "Student Record"}</h2>
+                  <p>{user?.role === "student"
+                    ? "View the student records linked to your account. These details are read-only."
+                    : "Manage your student details here."}</p>
                 </div>
 
                 <button
@@ -869,7 +986,7 @@ function App() {
 
 
 
-              <div className="filter-controls">
+              {user?.role !== "student" && <div className="filter-controls">
                 {/* Search by student name */}
                 <input
                   type="text"
@@ -931,7 +1048,7 @@ function App() {
                 >
                   Clear Filters
                 </button>
-              </div>
+              </div>}
 
               <div className="table-wrapper">
                 <table>
@@ -941,7 +1058,7 @@ function App() {
                       <th>Student</th>
                       <th>Course</th>
                       {/* <th>Action</th> */}
-                      {user?.role !== "student" && <th>Action</th>}
+                      {user?.role === "student" ? <th>Details</th> : <th>Action</th>}
                     </tr>
                   </thead>
 
@@ -949,15 +1066,17 @@ function App() {
                     {loading ? (
                       <tr>
                         {/* <td colSpan="4" className="empty-message"> */}
-                        <td colSpan={user?.role === "student" ? 3 : 4}>
+                        <td colSpan={user?.role === "student" ? 4 : 4}>
                           Loading students...
                         </td>
                       </tr>
                     ) : filterStudents.length === 0 ? (
                       <tr>
                         {/* <td colSpan="4" className="empty-message"> */}
-                        <td colSpan={user?.role === "student" ? 3 : 4}>
-                          No students found. Add your first student!
+                        <td colSpan={user?.role === "student" ? 4 : 4}>
+                          {user?.role === "student"
+                            ? "No student records are linked to your account yet. Please contact your teacher or administrator."
+                            : "No students found. Add your first student!"}
                         </td>
                       </tr>
                     ) : (
@@ -975,6 +1094,12 @@ function App() {
                               {studentItem.course}
                             </span>
                           </td>
+
+                          {user?.role === "student" && (
+                            <td>
+                              <button className="view-record-btn" type="button" onClick={() => setSelectedRecord(studentItem)}>View Details</button>
+                            </td>
+                          )}
 
                           {user?.role !== "student" && (
                             <td>
@@ -1123,8 +1248,6 @@ function App() {
         </div>
       </section>
 
-          )}
-
       {showModal && (
         <div className="model-overlay">
           <div
@@ -1159,6 +1282,14 @@ function App() {
               />
             </div>
 
+            <div className="input-group">
+              <label htmlFor="editStudentAccount">Link to Student Login</label>
+              <select id="editStudentAccount" value={editStudentAccount} onChange={(e) => setEditStudentAccount(e.target.value)}>
+                <option value="">Not linked</option>
+                {studentAccounts.map((account) => <option key={account._id} value={account._id}>{account.name} ({account.email})</option>)}
+              </select>
+            </div>
+
             <div className="model-actions">
               <button
                 className="add-btn"
@@ -1177,6 +1308,7 @@ function App() {
                   setEditId(null);
                   setEditName("");
                   setEditCourse("");
+                  setEditStudentAccount("");
                   setError("");
                 }}
               >
@@ -1189,6 +1321,37 @@ function App() {
         </div>
       )}
 
+
+      {selectedRecord && user?.role === "student" && (
+        <>
+          <div className="modal-overlay">
+            <div className="modal student-record-modal" role="dialog" aria-modal="true" aria-labelledby="student-detail-title">
+              <h2 id="student-detail-title">My Academic Record</h2>
+              <div className="student-detail-list">
+                <p><span>Student Name</span><strong>{selectedRecord.name}</strong></p>
+                <p><span>Course</span><strong>{selectedRecord.course}</strong></p>
+                <p><span>Record Created</span><strong>{selectedRecord.createdAt ? new Date(selectedRecord.createdAt).toLocaleDateString() : "Not available"}</strong></p>
+                <p><span>Record Updated</span><strong>{selectedRecord.updatedAt ? new Date(selectedRecord.updatedAt).toLocaleDateString() : "Not available"}</strong></p>
+              </div>
+              <p className="student-detail-note">Only information currently stored in your student record is shown here.</p>
+              <div className="model-actions">
+                <button className="add-btn" type="button" onClick={printSelectedRecord}>Print / Save as PDF</button>
+                <button className="cancle-btn" type="button" onClick={() => setSelectedRecord(null)}>Close</button>
+              </div>
+            </div>
+          </div>
+          <div className="student-print-card">
+            <h1>Student Management System</h1>
+            <h2>Student Record</h2>
+            <p><strong>Student Name:</strong> {selectedRecord.name}</p>
+            <p><strong>Email:</strong> {user.email || "Not available"}</p>
+            <p><strong>Course:</strong> {selectedRecord.course}</p>
+            <p><strong>Record Created:</strong> {selectedRecord.createdAt ? new Date(selectedRecord.createdAt).toLocaleDateString() : "Not available"}</p>
+            <p><strong>Record Updated:</strong> {selectedRecord.updatedAt ? new Date(selectedRecord.updatedAt).toLocaleDateString() : "Not available"}</p>
+            <p className="print-footnote">Generated from the Student Management System.</p>
+          </div>
+        </>
+      )}
 
       {showDeleteModal && (
         <div className="modal-overlay">

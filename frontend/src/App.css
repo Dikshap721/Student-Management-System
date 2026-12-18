@@ -1042,3 +1042,173 @@ p.success-message {
   font-weight: 600;
 }
 
+
+
+/* Student dashboard additions */
+.student-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+}
+
+.student-info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e8eaf2;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(34, 45, 74, 0.045);
+}
+
+.student-card-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: #f0efff;
+  font-size: 20px;
+}
+
+.student-card-eyebrow {
+  margin: 0 0 7px;
+  color: #777f92;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+
+.student-info-card h2 {
+  margin: 0 0 6px;
+  color: #202a40;
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.student-info-card p:not(.student-card-eyebrow) {
+  margin: 0 0 10px;
+  color: #737d91;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.view-record-btn {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #dcd9ff;
+  border-radius: 8px;
+  color: #554dbf;
+  background: #f5f4ff;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.view-record-btn:hover { background: #eae8ff; }
+
+.student-record-modal { max-width: 520px; }
+
+.student-detail-list {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 12px;
+  border: 1px solid #eceef4;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.student-detail-list p {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0;
+  padding: 13px 15px;
+  border-bottom: 1px solid #eceef4;
+  font-size: 12px;
+}
+
+.student-detail-list p:last-child { border-bottom: 0; }
+.student-detail-list span { color: #778094; }
+.student-detail-list strong { color: #263149; text-align: right; }
+
+.student-detail-note {
+  color: #778094;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.student-print-card { display: none; }
+
+@media (max-width: 900px) {
+  .student-dashboard-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 560px) {
+  .student-dashboard-grid { grid-template-columns: 1fr; }
+  .student-info-card { padding: 17px; }
+  .student-detail-list p { flex-direction: column; gap: 5px; }
+  .student-detail-list strong { text-align: left; }
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  .student-print-card, .student-print-card * { visibility: visible !important; }
+  .student-print-card {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 32px;
+    color: #111;
+    background: #fff;
+    font-family: Arial, sans-serif;
+  }
+  .student-print-card h1 { font-size: 22px; margin-bottom: 28px; }
+  .student-print-card h2 { font-size: 18px; margin-bottom: 24px; }
+  .student-print-card p { margin: 14px 0; font-size: 14px; }
+  .student-print-card .print-footnote { margin-top: 40px; color: #666; font-size: 11px; }
+}
+
+.student-profile-edit { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.student-profile-edit input { min-width: 140px; max-width: 100%; padding: 8px 10px; border: 1px solid #dfe3ed; border-radius: 8px; font-size: 12px; }
+
+/* Student self-service profile and document workflow */
+.workspace-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; margin: 24px 0; box-shadow: 0 8px 24px rgba(15, 23, 42, .05); }
+.workspace-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; }
+.workspace-heading h2 { margin:4px 0 6px; }
+.workspace-heading p { color:#64748b; margin:0; }
+.workspace-lock { background:#eff6ff; color:#1d4ed8; padding:7px 12px; border-radius:999px; font-size:12px; white-space:nowrap; }
+.workspace-form h3,.workspace-documents h3 { margin:20px 0 12px; }
+.workspace-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+.workspace-fields label { display:flex; flex-direction:column; gap:6px; font-weight:600; color:#334155; font-size:14px; }
+.workspace-fields input,.workspace-fields textarea,.review-actions input { width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px; font:inherit; color:#0f172a; background:#fff; }
+.workspace-fields input:read-only { background:#f8fafc; color:#64748b; }
+.workspace-fields .wide-field { grid-column:1 / -1; }
+.workspace-documents { border-top:1px solid #e2e8f0; margin-top:24px; padding-top:8px; }
+.workspace-documents > p { color:#64748b; font-size:13px; }
+.document-upload-form { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:14px 0 24px; }
+.document-list { display:grid; gap:10px; }
+.document-row,.review-document { border:1px solid #e2e8f0; border-radius:10px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.document-row small,.review-document small { display:block; color:#64748b; margin-top:4px; }
+.document-status { display:inline-block; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:700; background:#fef3c7; color:#92400e; white-space:nowrap; }
+.document-status.approved { background:#dcfce7; color:#166534; }
+.document-status.rejected { background:#fee2e2; color:#991b1b; }
+.review-queue { display:grid; gap:12px; }
+.review-document { display:block; }
+.review-document-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.review-document-top b { display:block; margin-top:10px; }
+.review-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.review-actions input { flex:1; min-width:180px; }
+@media(max-width:700px) { .workspace-card { padding:16px; } .workspace-fields { grid-template-columns:1fr; } .workspace-fields .wide-field { grid-column:auto; } .workspace-heading { flex-direction:column; } .document-row { align-items:flex-start; } }
+@media print { body * { visibility:hidden !important; } .student-print-card,.student-print-card * { visibility:visible !important; } .student-print-card { position:absolute; inset:0; display:block !important; } }
+.workspace-account-create { border-bottom:1px solid #e2e8f0; margin-bottom:22px; padding-bottom:20px; }
+.workspace-account-create > p { color:#64748b; font-size:13px; }
+.staff-profile-summary { color:#475569; font-size:13px; line-height:1.6; margin:10px 0 0; }
+.staff-document-item { border-top:1px solid #e2e8f0; padding-top:12px; margin-top:12px; }

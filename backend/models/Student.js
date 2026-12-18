@@ -25,6 +25,12 @@ const studentSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    // Optional link to the student login account; userId remains the creator.
+    studentUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   {
     timestamps: true,

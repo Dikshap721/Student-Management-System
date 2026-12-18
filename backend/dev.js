@@ -14,6 +14,7 @@ const authRoutes = require("./routes/authRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 
 const userRoutes = require("./routes/userRoutes");
+const studentProfileRoutes = require("./routes/studentProfileRoutes");
 
 const logger = require("./middleware/logger");
 const errorHandler = require("./middleware/errorHandler");
@@ -72,7 +73,7 @@ app.use((req, res, next) => {
 });
 
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: "6mb" }));
 app.use(cookieParser());
 app.use(logger);
 
@@ -81,6 +82,7 @@ app.use("/auth", authRoutes);
 app.use("/students", studentRoutes);
 
 app.use("/users", userRoutes);
+app.use("/profiles", studentProfileRoutes);
 
 console.log("STUDENT ROUTE REGISTERED");
 

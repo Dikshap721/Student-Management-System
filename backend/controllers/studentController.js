@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Student = require("../models/Student");
+const User = require("../models/user");
 
 //const StudentCounter = require("../models/StudentCounter");
 
@@ -14,7 +15,9 @@ const getStudents = async (req, res, next) => {
     const filter =
       req.user.role === "admin"
         ? {}
-        : { userId: req.user.id };
+        : req.user.role === "student"
+          ? { studentUserId: req.user.id }
+          : { userId: req.user.id };
 
     if (search) {
       filter.name = {
@@ -60,7 +63,7 @@ const getStudentId = (id) => {
 
 const createStudent = async (req, res, next) => {
   try {
-    const { name, course } = req.body;
+    const { name, course, studentUserId } = req.body;
 
     if (
       typeof name !== "string" ||
@@ -73,10 +76,18 @@ const createStudent = async (req, res, next) => {
       });
     }
 
+    let linkedStudentId = null;
+    if (studentUserId) {
+      const linkedUser = await User.findOne({ _id: studentUserId, role: "student" }).select("_id");
+      if (!linkedUser) return res.status(400).json({ message: "Selected student account was not found." });
+      linkedStudentId = linkedUser._id;
+    }
+
     const newStudent = await Student.create({
       name: name.trim(),
       course: course.trim(),
       userId: req.user.id,
+      studentUserId: linkedStudentId,
     });
 
     return res.status(201).json(newStudent);
@@ -91,7 +102,7 @@ const createStudent = async (req, res, next) => {
 
 // const createStudent = async (req, res, next) => {
 //   try {
-//     const { name, course } = req.body;
+//     const { name, course, studentUserId } = req.body;
 
 //     if (
 //       typeof name !== "string" ||
@@ -239,7 +250,7 @@ const updateStudent = async (req, res, next) => {
   try {
     //const id = Number(req.params.id);
     const id = getStudentId(req.params.id);
-    const { name, course } = req.body;
+    const { name, course, studentUserId } = req.body;
 
     // if (!Number.isSafeInteger(id) || id <= 0) {
     //   return res.status(400).json({
@@ -269,11 +280,19 @@ const updateStudent = async (req, res, next) => {
         ? { _id: id }
         : { _id: id, userId: req.user.id };
 
+    let linkedStudentId = null;
+    if (studentUserId) {
+      const linkedUser = await User.findOne({ _id: studentUserId, role: "student" }).select("_id");
+      if (!linkedUser) return res.status(400).json({ message: "Selected student account was not found." });
+      linkedStudentId = linkedUser._id;
+    }
+
     const updatedStudent = await Student.findOneAndUpdate(
       studentFilter,
       {
         name: name.trim(),
         course: course.trim(),
+        studentUserId: linkedStudentId,
       },
       { new: true, runValidators: true }
     );
