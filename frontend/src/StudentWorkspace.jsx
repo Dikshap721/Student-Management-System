@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -17,26 +17,56 @@ function StudentWorkspace({ user, onStudentAccountCreated }) {
   const [reviewNotes, setReviewNotes] = useState({});
   const [newAccount, setNewAccount] = useState({ name: "", email: "", password: "" });
 
-  const loadStudentProfile = async () => {
-    setLoading(true); setError("");
+  const loadReviewQueue = useCallback(async () => {
     try {
-      const { data } = await axios.get(`${PROFILE_API}/me`, { withCredentials: true });
-      const p = data.profile || {};
-      const values = {};
-      Object.keys(emptyProfile).forEach((key) => { values[key] = p[key] || ""; });
-      setProfile(values); setDocuments(p.documents || []);
-    } catch (e) { setError(e.response?.data?.message || "Could not load your profile."); }
-    finally { setLoading(false); }
-  };
+      const { data } = await axios.get(`${PROFILE_API}/review-queue`, { withCredentials: true });
+      setError("");
+      setQueue(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e.response?.data?.message || "Could not load submitted documents.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const loadReviewQueue = async () => {
-    setLoading(true); setError("");
-    try { const { data } = await axios.get(`${PROFILE_API}/review-queue`, { withCredentials: true }); setQueue(Array.isArray(data) ? data : []); }
-    catch (e) { setError(e.response?.data?.message || "Could not load submitted documents."); }
-    finally { setLoading(false); }
-  };
+  useEffect(() => {
+    let active = true;
+    const isStudent = user.role === "student";
+    const request = isStudent
+      ? axios.get(`${PROFILE_API}/me`, { withCredentials: true })
+      : axios.get(`${PROFILE_API}/review-queue`, { withCredentials: true });
 
-  useEffect(() => { if (user.role === "student") loadStudentProfile(); else loadReviewQueue(); }, [user.role]);
+    request
+      .then(({ data }) => {
+        if (!active) return;
+        setError("");
+        if (isStudent) {
+          const p = data.profile || {};
+          const values = {};
+          Object.keys(emptyProfile).forEach((key) => {
+            values[key] = p[key] || "";
+          });
+          setProfile(values);
+          setDocuments(p.documents || []);
+        } else {
+          setQueue(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((e) => {
+        if (!active) return;
+        setError(
+          e.response?.data?.message ||
+          (isStudent ? "Could not load your profile." : "Could not load submitted documents.")
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user.role]);
 
   const saveProfile = async (e) => {
     e.preventDefault(); setSaving(true); setMessage(""); setError("");

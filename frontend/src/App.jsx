@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import "./App.css";
 import StudentWorkspace from "./StudentWorkspace";
@@ -78,17 +78,16 @@ function App() {
     window.location.hash || "#dashboard"
   );
 
-  const fetchStudents = async () => {
-    //if (!user) return;
+  const fetchStudents = useCallback(async ({ showLoading = false } = {}) => {
     if (!user || !["admin", "teacher", "student"].includes(user.role)) {
-      setStudent([]);
       return;
     }
 
-    try {
+    if (showLoading) {
       setLoading(true);
-      setError("");
+    }
 
+    try {
       const response = await axios.get(API, {
         params: {
           search: searchTerm.trim(),
@@ -97,6 +96,7 @@ function App() {
         withCredentials: true,
       });
 
+      setError("");
       const data = response.data;
 
       if (!Array.isArray(data)) {
@@ -127,15 +127,15 @@ function App() {
         "Backend connection failed. Please check your server."
       );
     } finally {
-      setLoading(false);
+      if (showLoading) {
+        setLoading(false);
+      }
     }
-  };
-
-  axios.defaults.withCredentials = true;
+  }, [user, searchTerm, courseFilter]);
 
 
   // Fetch student login accounts so Admin/Teacher can link records safely.
-  const fetchStudentAccounts = async () => {
+  const fetchStudentAccounts = useCallback(async () => {
     if (!user || !["admin", "teacher"].includes(user.role)) return;
     try {
       const response = await axios.get(`${USERS_API}/students`, { withCredentials: true });
@@ -144,20 +144,22 @@ function App() {
       console.error("Fetch student accounts error:", err.response?.data || err.message);
       setError(err.response?.data?.message || "Could not load student accounts.");
     }
-  };
+  }, [user]);
 
   // Fetch all users (Admin only)
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async ({ showLoading = false } = {}) => {
     if (user?.role !== "admin") return;
 
-    try {
+    if (showLoading) {
       setUsersLoading(true);
-      setUserError("");
+    }
 
+    try {
       const response = await axios.get(USERS_API, {
         withCredentials: true,
       });
 
+      setUserError("");
       setUsers(response.data);
     } catch (err) {
       console.error("Fetch users error:", err.response?.data || err.message);
@@ -166,9 +168,11 @@ function App() {
         err.response?.data?.message || "Could not fetch users."
       );
     } finally {
-      setUsersLoading(false);
+      if (showLoading) {
+        setUsersLoading(false);
+      }
     }
-  };
+  }, [user]);
 
 
   // Update user role (Admin only)
@@ -182,7 +186,7 @@ function App() {
         { withCredentials: true }
       );
 
-      await fetchUsers();
+      await fetchUsers({ showLoading: true });
 
     } catch (err) {
       console.error("Role update error:", err.response?.data || err.message);
@@ -264,27 +268,94 @@ function App() {
   }
 
 
+  // Load student records when the signed-in user or filters change.
+  // State updates run in promise callbacks after the request completes.
   useEffect(() => {
-    if (user) {
-      fetchStudents();
-    }
+    if (!user) return undefined;
+
+    let active = true;
+    axios.get(API, {
+      params: {
+        search: searchTerm.trim(),
+        course: courseFilter,
+      },
+      withCredentials: true,
+    })
+      .then(({ data }) => {
+        if (!active) return;
+        if (!Array.isArray(data)) {
+          throw new Error("Backend response is not a student array.");
+        }
+        setError("");
+        setStudent(data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err.response?.status === 401) {
+          setUser(null);
+          setStudent([]);
+          setSearchTerm("");
+          setCourseFilter("");
+          setCurrentPage(1);
+          setAuthPassword("");
+          setAuthMode("login");
+        }
+        console.error("Fetch error:", err.response?.data || err.message);
+        setError(
+          err.response?.data?.message ||
+          err.message ||
+          "Backend connection failed. Please check your server."
+        );
+      });
+
+    return () => {
+      active = false;
+    };
   }, [user, searchTerm, courseFilter]);
 
+  // Load Admin user-management data only for Admin accounts.
   useEffect(() => {
-    if (user?.role === "admin") {
-      fetchUsers();
-    } else {
-      setUsers([]);
-    }
-  }, [user]);
+    if (user?.role !== "admin") return undefined;
 
+    let active = true;
+    axios.get(USERS_API, { withCredentials: true })
+      .then(({ data }) => {
+        if (!active) return;
+        setUserError("");
+        setUsers(data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error("Fetch users error:", err.response?.data || err.message);
+        setUserError(err.response?.data?.message || "Could not fetch users.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.role]);
+
+  // Load student login accounts for Admin and Teacher record linking.
   useEffect(() => {
-    if (["admin", "teacher"].includes(user?.role)) {
-      fetchStudentAccounts();
-    } else {
-      setStudentAccounts([]);
-    }
-  }, [user]);
+    if (!["admin", "teacher"].includes(user?.role)) return undefined;
+
+    let active = true;
+    axios.get(`${USERS_API}/students`, { withCredentials: true })
+      .then(({ data }) => {
+        if (active) {
+          setStudentAccounts(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error("Fetch student accounts error:", err.response?.data || err.message);
+        setError(err.response?.data?.message || "Could not load student accounts.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.role]);
 
   useEffect(() => {
     const checkLogin = async () => {
@@ -294,7 +365,7 @@ function App() {
         });
 
         setUser(response.data.user);
-      } catch (error) {
+      } catch {
         setUser(null);
       } finally {
         setAuthChecking(false);
@@ -453,6 +524,8 @@ function App() {
       // 3. Clear frontend session and student data
       setUser(null);
       setStudent([]);
+      setUsers([]);
+      setStudentAccounts([]);
       setSearchTerm("");
       setCourseFilter("");
       setCurrentPage(1);
@@ -979,7 +1052,7 @@ function App() {
                 <button
                   className="refresh-btn"
                   type="button"
-                  onClick={fetchStudents}
+                  onClick={() => fetchStudents({ showLoading: true })}
                   disabled={loading}
                 >{loading ? "Refreshing..." : "Refresh"}</button>
               </div>
@@ -1402,7 +1475,7 @@ function App() {
             <button
               className="refresh-btn"
               type="button"
-              onClick={fetchUsers}
+              onClick={() => fetchUsers({ showLoading: true })}
               disabled={usersLoading}
             >
               {usersLoading ? "Loading..." : "Refresh Users"}
